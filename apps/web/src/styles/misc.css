@@ -101,11 +101,14 @@ article .tag {
   align-items: center;
   justify-content: center;
   padding: 4px 8px;
-  background: #1b1e23;
-  color: #e0705a;
-  border-color: color-mix(in srgb, #e0705a 40%, var(--line));
+  /* 全行に並ぶので普段は控えめな灰色。触れたとき・選んだときだけ赤。 */
+  background: transparent;
+  color: var(--muted);
+  border-color: transparent;
 }
-.bs-btn.card-del:hover:not(:disabled) {
+.bs-btn.card-del:hover:not(:disabled),
+.bs-btn.card-del:focus-visible {
+  color: #e0705a;
   background: color-mix(in srgb, #e0705a 18%, #1b1e23);
 }
 .bs-btn.card-del:disabled {

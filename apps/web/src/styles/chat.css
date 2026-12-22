@@ -215,8 +215,8 @@
   align-items: center;
 }
 /* 右上のアイコンボタン（保存状態＝丸チェック／削除＝ゴミ箱）。ラベル無しで一行目を軽く。 */
-.icon-status,
-.icon-danger {
+.editor-bar .icon-status,
+.editor-bar .icon-danger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -229,22 +229,22 @@
   padding: 0;
   cursor: pointer;
 }
-.icon-status[data-state="saved"] {
+.editor-bar .icon-status[data-state="saved"] {
   color: var(--k-theme); /* 緑＝残ってる安心（丸チェック） */
   border-color: color-mix(in srgb, var(--k-theme) 45%, var(--line));
 }
-.icon-status[data-state="dirty"] {
+.editor-bar .icon-status[data-state="dirty"] {
   color: var(--k-section); /* 橙＝未保存（じき自動で保存される・丸） */
   border-color: color-mix(in srgb, var(--k-section) 55%, var(--line));
 }
 .icon-status[data-state="saving"] svg {
   animation: cm-spin 0.9s linear infinite; /* 保存中＝丸をくるくる */
 }
-.icon-danger {
+.editor-bar .icon-danger {
   color: #e0705a; /* 削除＝控えめな赤の枠＋ゴミ箱（叫ばない） */
   border-color: color-mix(in srgb, #e0705a 40%, var(--line));
 }
-.icon-danger:hover:not(:disabled) {
+.editor-bar .icon-danger:hover:not(:disabled) {
   background: color-mix(in srgb, #e0705a 18%, #1b1e23);
 }
 .icon-status:disabled,
@@ -751,9 +751,7 @@
   gap: 6px;
   margin-bottom: 6px;
 }
-.bars-control button {
-  min-width: 28px;
-}
+/* ボタンの見た目は .section-bars と共通（transport-cards.css）＝どの画面でも同じ小節数ステッパー。 */
 /* #28 flex 列＋min-height:100% で、下端の .transport(margin-top:auto) をビューポート下端へ押し出す
    （song は編成が短くてもトランスポートが中腰で浮かない＝section/コード編集と同じ言語）。 */
 .section-editor {

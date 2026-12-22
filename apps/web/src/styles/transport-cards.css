@@ -15,6 +15,7 @@
 .tp-btn {
   min-width: 44px;
   height: 44px;
+  padding: 0; /* 共通 button の左右14pxを引き継ぐと、狭幅で中の絵柄が8pxまで潰れる */
   font-size: 1.1rem;
   background: #2b2f36;
   color: var(--fg);
@@ -201,9 +202,10 @@
   font-size: 0.8rem;
   color: var(--muted);
 }
-.section-bars button {
-  min-width: 30px;
-  height: 30px;
+.section-bars button,
+.bars-control button {
+  min-width: 36px;
+  height: 36px;
   padding: 0 4px;
   border: 1px solid var(--line);
   background: #22252b;
@@ -211,10 +213,12 @@
   border-radius: 6px;
   white-space: nowrap; /* ＋8/−8 が「＋」「8」に折れる（迷子の8）事故を防ぐ＝SP尺ステッパーの二段崩れ修正 */
 }
-.section-bars button:disabled {
+.section-bars button:disabled,
+.bars-control button:disabled {
   opacity: 0.4;
 }
-.section-bars [aria-label="bars-count"] {
+.section-bars [aria-label="bars-count"],
+.bars-control [aria-label="bars-count"] {
   min-width: 26px;
   text-align: center;
   color: var(--fg);

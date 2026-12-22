@@ -1513,6 +1513,12 @@ article header {
 .action-row .search-main {
   flex: 1;
   min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #1b1e23;
+  color: var(--fg);
 }
 .action-row .act-filter {
   flex: 0 0 auto;
