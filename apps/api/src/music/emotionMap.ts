@@ -232,7 +232,7 @@ export const EMOTION_PRESETS: EmotionPreset[] = [
 
 // ── 語の正規化＆索引（別表記・英語・空白/記号ゆれを吸収）。
 function normWord(w: string): string {
-  return w.trim().toLowerCase().replace(/[\s_\-　]+/g, "");
+  return w.trim().toLowerCase().replace(/[\s_\-\u3000]+/g, "");
 }
 const WORD_INDEX: Map<string, EmotionPreset> = (() => {
   const m = new Map<string, EmotionPreset>();

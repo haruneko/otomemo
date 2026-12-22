@@ -306,10 +306,10 @@ export function ChordEditor({
           isDotted={isDotted}
           baseDur={baseDur}
           onSetRoot={(v) => update(sheetIdx, { root: v })}
-          onSetParts={(patch) => setParts(sheetIdx, decomposeQuality(chords[sheetIdx].quality), patch)}
+          onSetParts={(patch) => setParts(sheetIdx, decomposeQuality(chords[sheetIdx]!.quality), patch)}
           onSetBass={(v) => update(sheetIdx, { bass: v })}
-          onSetLen={(v) => setLen(sheetIdx, chords[sheetIdx].dur, v)}
-          onToggleDot={() => toggleDot(sheetIdx, chords[sheetIdx].dur)}
+          onSetLen={(v) => setLen(sheetIdx, chords[sheetIdx]!.dur, v)}
+          onToggleDot={() => toggleDot(sheetIdx, chords[sheetIdx]!.dur)}
           onDelete={() => removeIdx(sheetIdx)}
           onClose={() => setSheetIdx(-1)}
         />

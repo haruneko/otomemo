@@ -17,6 +17,8 @@ export default tseslint.config(
       "**/*.config.js",
       "**/*.config.ts",
       "_dogfood_ui/**",
+      "logs/**", // 監査時に残したビルド成果物など（git 管理外）
+      "docs/**", // モック HTML 内のスクリプト・調査の付属物
       "apps/audio/**",
       "apps/worker/**",
       "apps/web/playwright*/**",

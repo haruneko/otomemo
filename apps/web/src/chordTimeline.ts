@@ -33,7 +33,7 @@ export function removeAt(chords: ChordEntry[], index: number): ChordEntry[] {
 export function snapLength(dur: number, bpb: number): number {
   const bases = [1, 2, bpb, 2 * bpb];
   const allowed = Array.from(new Set(bases.flatMap((b) => [b, b * 1.5]))).sort((a, b) => a - b);
-  let best = allowed[0];
+  let best = allowed[0]!; // bases が非空なので必ず在る
   let bestD = Math.abs(dur - best);
   for (const a of allowed) {
     const d = Math.abs(dur - a);

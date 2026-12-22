@@ -38,13 +38,13 @@ function isOnsetMora(kind: string): boolean {
 function allocBars(weights: number[], total: number, min = 1): number[] {
   const L = weights.length;
   const alloc = weights.map(() => min);
-  let rem = total - L * min;
+  const rem = total - L * min;
   if (rem <= 0) return alloc; // total==L（各1）で確定
   const sum = weights.reduce((a, b) => a + b, 0) || L;
   const ideal = weights.map((w) => (w / sum) * rem);
   const floors = ideal.map((v) => Math.floor(v));
   for (let i = 0; i < L; i++) alloc[i]! += floors[i]!;
-  let left = rem - floors.reduce((a, b) => a + b, 0);
+  const left = rem - floors.reduce((a, b) => a + b, 0);
   const order = ideal.map((v, i) => [v - Math.floor(v), i] as [number, number]).sort((a, b) => b[0] - a[0]);
   for (let i = 0; i < left && i < order.length; i++) alloc[order[i]![1]]! += 1;
   return alloc;
