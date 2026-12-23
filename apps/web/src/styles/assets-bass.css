@@ -782,7 +782,7 @@ article[aria-label="neta-card"].dragging {
 .tools-backdrop { display: none; }
 .tools-menu .sheet-head { display: none; }
 .sheet-grab { width: 38px; height: 4px; border-radius: 99px; background: var(--line); }
-.sheet-close { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 8px; width: 30px; height: 30px; }
+.sheet-close { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 8px; width: 36px; height: 36px; padding: 0; }
 /* モバイル＝ドロップダウンでなく「下から迫り上がる生成シート」。z-index戦争/幅216/右見切れを撤去。 */
 @media (max-width: 640px) {
   /* 作成パーツタイル＝モバイルは6列だと1タイル約55pxで窮屈＋「コード楽器」が2行化＝3列×2段で均す（孤立回帰の是正・両監査の推奨）。

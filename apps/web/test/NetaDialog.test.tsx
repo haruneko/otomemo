@@ -59,6 +59,23 @@ const neta: Neta = {
   updated: "",
 };
 
+describe("NetaDialog の「セクションに入れる」", () => {
+  const mel: Neta = { ...neta, id: "m", kind: "melody", text: null, content: { notes: [] } };
+  it("トップから開いた部品に出て、押すと部品を渡す", async () => {
+    const onPlaceInto = vi.fn();
+    render(<NetaDialog neta={mel} onClose={vi.fn()} onPlaceInto={onPlaceInto} />);
+    await userEvent.click(screen.getByRole("button", { name: "セクションに入れる" }));
+    await waitFor(() => expect(onPlaceInto).toHaveBeenCalledWith(expect.objectContaining({ id: "m" })));
+  });
+  it("セクションから潜ったときと歌詞では出さない", () => {
+    const { unmount } = render(<NetaDialog neta={mel} parentId="s1" onClose={vi.fn()} onPlaceInto={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "セクションに入れる" })).toBeNull();
+    unmount();
+    render(<NetaDialog neta={neta} onClose={vi.fn()} onPlaceInto={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "セクションに入れる" })).toBeNull();
+  });
+});
+
 describe("NetaDialog", () => {
   beforeEach(() => {
     localStorage.clear(); // メタ折りたたみ状態が test 間に残らないよう

@@ -23,6 +23,7 @@ import { CreateShelf, SHELF_KINDS } from "./components/CreateShelf";
 import { FilterDrawer } from "./components/FilterDrawer";
 import { KindTiles } from "./components/KindTiles";
 import { HomeHub } from "./components/HomeHub";
+import { PlaceIntoSheet } from "./components/PlaceIntoSheet";
 // 重い二次画面は遅延ロード＝初回バンドルを軽くする（perf 耳FB 2026-07-09。Chatはreact-markdown 170KB）。
 // NetaDialog(セクション/メロ編集の本体)は最頻操作なので**同梱のまま**＝開く時に取得待ちを出さない。
 const AnalysisWorkbench = lazy(() => import("./components/AnalysisWorkbench").then((m) => ({ default: m.AnalysisWorkbench })));
@@ -79,6 +80,7 @@ export function App() {
   // #20 S6骨格の机：骨格ブロック→全画面の机（active の SectionEditor の上に載る焦点）。
   const [deskTarget, setDeskTarget] = useState<SkeletonDeskTarget | null>(null);
   const [lyricViewTarget, setLyricViewTarget] = useState<{ songNetaId: string } | null>(null); // #31 スライス5：通しで読む面
+  const [placePart, setPlacePart] = useState<Neta | null>(null); // 「セクションに入れる」シートの対象部品
   // 一覧(GET /neta)は巨大content(study/analysis 等)を content:null に落として初回ロードを軽くしている。
   // エディタは全文が要る(StudyView=content.common / AnalysisWorkbench=content.raw)ので、開く時に content が
   // 欠けていれば /neta/:id で取り直す。小さい music content は一覧にも載っているので追加取得は起きない。
@@ -107,6 +109,7 @@ export function App() {
     // 作る棚/絞る引き出し＝ボトムシートも1レイヤ（従来対象外で、SPの戻るがアプリを抜けるバグだった）。
     if (shelfOpen) { setShelfOpen(false); return true; }
     if (filterDrawerOpen) { setFilterDrawerOpen(false); return true; }
+    if (placePart) { setPlacePart(null); return true; }
     if (lyricViewTarget) { setLyricViewTarget(null); return true; } // #31 スライス5：通しで読む面を最上層として戻るで閉じる
     if (deskTarget) { closeDesk(); return true; } // #20 S6：机を1レイヤとして戻るで閉じる（下の SectionEditor へ）
     if (navStack.length) {
@@ -129,7 +132,7 @@ export function App() {
   //   バグがあった（監査 BUG-1）。bool の armed にしたので瞬間的な 0→再オープンでも壊れない。
   const anyOpen =
     trayOpen || chatOpen || shelfOpen || filterDrawerOpen ||
-    !!lyricViewTarget || !!deskTarget || navStack.length > 0 || !!active || projectView;
+    !!placePart || !!lyricViewTarget || !!deskTarget || navStack.length > 0 || !!active || projectView;
   const anyOpenRef = useRef(false); anyOpenRef.current = anyOpen;
   const closeTopRef = useRef(closeTop); closeTopRef.current = closeTop;
   const armedRef = useRef(false); // guard を1件積んでいるか
@@ -781,6 +784,7 @@ export function App() {
               onOpenNeta={drillNeta} /* Section のブロックタップ→子ネタへ潜る */
               onOpenSkeletonDesk={(t) => setDeskTarget(t)} /* #20 S6：骨格ブロック→机（全画面） */
               onOpenLyricOverview={(id) => setLyricViewTarget({ songNetaId: id })} /* #31 スライス5：曲→歌詞を通しで読む面 */
+              onPlaceInto={setPlacePart}
               onClose={() => {
                 if (navStack.length) {
                   // 潜っている途中＝親 Section に戻る（一覧に落とさない）。
@@ -844,6 +848,17 @@ export function App() {
           onOpenNeta={(n) => openTop(n)} // #68 Chatからネタを開く
         />
         </Suspense>
+      )}
+      {placePart && (
+        <PlaceIntoSheet
+          part={placePart}
+          onClose={() => setPlacePart(null)}
+          onPlaced={(section) => {
+            setPlacePart(null);
+            openTop(section);
+            void reload();
+          }}
+        />
       )}
       {trayOpen && (
         <Suspense fallback={null}>

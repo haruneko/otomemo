@@ -99,6 +99,7 @@ export function MetaPanel(p: {
   onExtendLen: () => void;
   onToggleSchedule: () => void;
   schedId: string | null;
+  onPlaceInto?: () => void; // 部品→「セクションに入れる」。未指定＝ボタンを出さない。
   rollBars?: { len: number; setLen: (n: number) => void; pickup: number; setPickup: (n: number) => void; meter?: string } | null; // 小節/弱起（roll のみ・縦詰めで設定内へ・小節数は拍子基準）
 }) {
   const f = p.flags;
@@ -134,10 +135,17 @@ export function MetaPanel(p: {
   return (
     <>
       {f.collapsible && (
+        <div className="editor-meta-row">
         <button type="button" className="editor-meta-toggle" aria-label="toggle-meta" aria-expanded={open} onClick={toggle}>
           <span className="emt-caret">{open ? "▾ 設定" : "▸ 設定"}</span>
           {!open && summary && <span className="editor-meta-summary">{summary}</span>}
         </button>
+        {p.onPlaceInto && (
+          <button type="button" className="editor-place-into" aria-label="セクションに入れる" title="セクションに入れる" onClick={p.onPlaceInto}>
+            <Icon name="to-section" size={22} />
+          </button>
+        )}
+        </div>
       )}
       {(!f.collapsible || open) && (
         <>

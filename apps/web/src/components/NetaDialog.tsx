@@ -8,6 +8,7 @@ import { EditorHeader } from "./EditorHeader";
 import { RelationsPanel } from "./RelationsPanel";
 import { CowPrompt } from "./CowPrompt";
 import { api, type Neta } from "../api";
+import { canPlaceIntoSection } from "../placeIntoSection";
 
 export function NetaDialog({
   neta,
@@ -19,6 +20,7 @@ export function NetaDialog({
   reloadSignal,
   parentId,
   onForked,
+  onPlaceInto,
 }: {
   neta: Neta;
   onClose: () => void;
@@ -29,6 +31,7 @@ export function NetaDialog({
   reloadSignal?: number; // D&D配置などの外部更新でSectionEditorを再読込
   parentId?: string; // CoW（S2）：どの親から潜ったか＝共有子の分家先。未指定＝ガード無し。
   onForked?: (branch: Neta) => void; // CoW：「この曲だけ変える」で分家に載せ替えた時、親がエディタを分家へ。
+  onPlaceInto?: (part: Neta) => void; // 部品→「セクションに入れる」シートを開く（保存済みの最新を渡す）
 }) {
   const ed = useNetaEditor(neta, { onClose, onChanged, parentId, onForked });
   const f = ed.flags;
@@ -125,6 +128,11 @@ export function NetaDialog({
         onExtendLen={ed.onExtendLen}
         onToggleSchedule={() => void ed.toggleSchedule()}
         schedId={ed.schedId}
+        onPlaceInto={
+          onPlaceInto && !parentId && canPlaceIntoSection(neta)
+            ? () => void ed.flush().then(() => api.getNeta(neta.id)).catch(() => neta).then((n) => onPlaceInto(n ?? neta))
+            : undefined
+        }
         rollBars={f.showRollBars ? { len: ed.len, setLen: ed.setLen, pickup: ed.pickup, setPickup: ed.setPickup, meter: ed.meter } : null}
       />
       <KindEditorBody

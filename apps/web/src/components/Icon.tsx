@@ -71,6 +71,13 @@ export function Icon({ name, size = 20 }: { name: string; size?: number }) {
           <path {...st} d="M13 6.5 17.5 11" />
         </svg>
       );
+    case "to-section": // セクションに入れる＝積んだ段（セクション）に＋
+      return (
+        <svg {...s}>
+          <path {...st} d="M4 6h16M4 12h8M4 18h8" />
+          <path {...st} d="M17.5 12v7M14 15.5h7" />
+        </svg>
+      );
     case "trash":
       return (
         <svg {...s}>
