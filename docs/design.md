@@ -943,8 +943,13 @@ L4（トラックA21型＋world68 26型＝ライブラリ118件）が実って�
 - snapshot ＝ `{ notes, chords, rhythm, bassPattern, bassSteps, chordPat, key, mode, tempo, program, len, pickup }`（構造的な楽音編集）。**title/text/tags/mood 等のテキスト入力は含めない**（input の native undo があり・per-keystroke で履歴が汚れるため）。
 - 記録＝各 state 変化を effect で検知し**変化直前**の snapshot を past へ push（future クリア）。**undo/redo 適用中は記録しない**（guard フラグ）。深さ上限（50）。past/future 長は再描画のため state（ボタン disable 連動）。
 - **純ロジック（push/undo/redo）は `history.ts` に分離し TDD**。
-**決定U2（scope）**：単体エディタ（melody/bass/chord/chord_pattern/rhythm）。**section/song コンテナ（SectionEditor 自前 state）は対象外＝将来**。※backlog「ネタの版管理(chat書込のサーバ側undo)」とは別レイヤ・両立。
+**決定U2（scope）**：単体エディタ（melody/bass/chord/chord_pattern/rhythm）。**section は 2026-12-23 に対応（下の決定U4）・song は FormStrip の取り消しトーストのまま**。※backlog「ネタの版管理(chat書込のサーバ側undo)」とは別レイヤ・両立。
 **決定U3（UI＝案1確定）**：**TransportBar 左に ↩︎/↪︎**（親指ゾーン・縦を消費しない）。**絵文字でなく文字矢印/SVG**（⏮🔁の□化を避ける）。空スタックは disable。feedback＝内容が戻る（トーストは将来）。
+**決定U4（セクション画面・2026-12-23）**：下端バーの同じ場所に同じボタンを出す。対象＝**配置（置く・外す・繰り返しの伸縮・候補を置く）と小節数**。消音・レーンの出し入れ・ノリは含めない（その場の操作で戻せる・再生の都合の切り替えで、配置の履歴に混ざると邪魔になる）。
+- 1回の操作＝1手（候補を置くときの外す＋置く、繰り返しの伸ばしもまとめて1手）。復元は現在の配置との差分だけを書く。**ネタ本体は作りも消しもしない**（作って置いた部品を元に戻す＝配置だけ外れ、部品は一覧に残る）。
+- 履歴はセクションごとにアプリを開いている間だけ保持＝部品へ潜って戻っても続きから戻せる。離れている間に配置か小節数が変わっていたら履歴は捨てる（別の変更を巻き戻さない）。
+- 復元も共有セクションの確認（分家の3択）を通す。「やめる」なら履歴も動かさない。削除済みのネタは戻せないので、残りを戻して知らせる。
+- 実装＝`sectionHistory.ts`（履歴と差分は `history.ts` の純ロジックを使う）。
 **段階**：US1 `history.ts` 純ロジック(TDD) → US2 `useEditHistory` hook＋NetaDialog 配線(snapshot/apply) → US3 TransportBar ↩︎/↪︎（Playwrightで「置く→undo→戻る→redo→復活」確認）。
 
 ### ノート編集：選択・移動・複製・コピペ（2026-07-02・backlog「簡易作曲ツールA」・案A確定）

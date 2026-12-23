@@ -39,6 +39,7 @@ import { useMelodyGen, voiceLeadingBadge, LENS_AXES, lensBadge } from "../useMel
 import { usePlacePicker } from "../usePlacePicker";
 // D0（design #20 S6）：セクション文脈の計算は純関数へ抽出（机 SkeletonDesk と共有）。ここは薄い委譲。
 import * as sctx from "../sectionContext";
+import { diffEdges, sectionSnap, useSectionHistory, type SectionSnap } from "../sectionHistory";
 import {
   type Lane,
   type Child,
@@ -83,6 +84,7 @@ export function SectionEditor({
   cow?: CowGuard;
 }) {
   const [children, setChildren] = useState<Child[]>([]);
+  const [loaded, setLoaded] = useState(false); // 初回の読み込みが済んだか（空のセクションと読み込み前を分ける＝履歴の起点）
   const [loadErr, setLoadErr] = useState(false); // getComposition 失敗時＝空白で固まらず再試行を出す（perf耳FB 2026-07-09）
   // ③ 右端ドラッグでループ伸ばし中のプレビュー（fromPos〜endBeat をゴースト表示）。
   const [drag, setDrag] = useState<{ childId: string; laneKey: string; fromPos: number; unit: number; endBeat: number } | null>(null);
@@ -234,10 +236,14 @@ export function SectionEditor({
       setLoadErr(false);
       const tree = await api.getComposition(neta.id);
       setChildren(tree.children);
+      setLoaded(true);
+      return tree.children;
     } catch {
       setLoadErr(true); // 取得失敗＝白画面で固まらせず、下の再試行バーで復帰できる
+      return null;
     }
   }, [neta.id]);
+  const reload = async () => { await load(); };
   useEffect(() => {
     void load();
   }, [load, reloadSignal]);
@@ -297,6 +303,23 @@ export function SectionEditor({
     await op(neta.id);
     return true;
   };
+
+  // 元に戻す／やり直す（決定U4）＝今の配置との差分だけを書き、読み直した実際の姿を返す。
+  async function restoreSection(target: SectionSnap): Promise<SectionSnap | null> {
+    const { place, remove: gone } = diffEdges(sectionSnap(children, secBars).edges, target.edges);
+    let bars = secBars;
+    const ok = await runEdgeOp(async (targetId) => {
+      for (const e of gone) await api.removeChild(targetId, e.childId, e.position).catch(() => {});
+      for (const e of place) await api.placeChild(targetId, e.childId, e.position, e.ord).catch(() => {});
+      if (target.bars !== secBars) await api.updateNeta(targetId, { bars: target.bars }).then(() => { bars = target.bars; }).catch(() => {});
+    });
+    if (!ok) return null; // やめる
+    setSecBars(bars);
+    const kids = await load();
+    onChanged?.();
+    return kids && sectionSnap(kids, bars);
+  }
+  const hist = useSectionHistory(neta.id, !isSong && loaded ? sectionSnap(children, secBars) : null, restoreSection);
 
   async function remove(childId: string, position?: number) {
     const ok = await runEdgeOp(async (targetId) => { await api.removeChild(targetId, childId, position); });
@@ -387,7 +410,7 @@ export function SectionEditor({
     lanes: LANES, laneChildren, laneOf,
     sectionChords, sectionBass, sectionDrums,
     contentDur, childDur, progForKind,
-    reload: load, onChanged,
+    reload, onChanged,
     runEdgeOp, // 候補「置く」の辺操作も CoW ガード（S3-a）
   });
   // 配置ピッカー（空セルタップ→ネタを選んで置く）＝Task#2 で usePlacePicker に分離。
@@ -395,7 +418,7 @@ export function SectionEditor({
     neta, keyPc, tempo, liveMeter,
     occupiedAt, overlapsOtherInLane, contentDur,
     sectionProjects, progForKind,
-    reload: load, onChanged, onOpenNeta,
+    reload, onChanged, onOpenNeta,
     runEdgeOp, // ピッカー配置/新規作成の辺操作も CoW ガード（S3-a）
     // Task #5 入口一本化：ピッカーの▶＝そのセルに置いた状態のセクション全体をループ（ライブの調/拍子/尺/ミュート/ノリ）。
     auditionSection: () => ({
@@ -508,6 +531,11 @@ export function SectionEditor({
         </p>
       )}
       {/* 「歌声を作っています…」段落は撤去（表示を下端トランスポートに一本化・設計2026-07-17）。msg 報告は残す。 */}
+      {hist.report && (
+        <p className="fit-report" aria-label="history-report" onClick={hist.clearReport}>
+          {hist.report} <span className="muted">（タップで消す）</span>
+        </p>
+      )}
       {vocal.msg && (
         <p className="fit-report" aria-label="sing-report" onClick={() => vocal.setMsg(null)}>
           {vocal.msg} <span className="muted">（タップで消す）</span>
@@ -607,7 +635,7 @@ export function SectionEditor({
           beatRef={tp.beatRef}
           playing={tp.state === "playing"}
           sectionProjects={sectionProjects}
-          reload={load}
+          reload={reload}
           onChanged={onChanged}
           onOpenNeta={onOpenNeta}
         />
@@ -853,6 +881,10 @@ export function SectionEditor({
         onPlayPause={() => void playPause()}
         onRewind={tp.rewind}
         onToggleLoop={tp.toggleLoop}
+        onUndo={isSong ? undefined : hist.undo}
+        onRedo={isSong ? undefined : hist.redo}
+        canUndo={hist.canUndo}
+        canRedo={hist.canRedo}
         pending={vocal.busy ? (vocal.progress ? `歌声 ${Math.min(vocal.progress.done + 1, vocal.progress.total)}/${vocal.progress.total}…` : "歌声を作っています…") : null}
         extra={(() => {
           // 「骨格を鳴らす」＝再生機能なのでトランスポートへ（オーナーFB 2026-07-12）。骨格レーンに子がある時だけ。

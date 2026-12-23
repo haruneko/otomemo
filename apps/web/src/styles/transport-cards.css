@@ -161,6 +161,16 @@
   .transport .tp-divider {
     margin: 0 2px;
   }
+  /* 骨格のあるセクション＝ボタンが8つになる。幅360pxで音量まで収まるよう全体を少し詰める。 */
+  .transport:has(.tp-skel) {
+    gap: 3px;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+  .transport:has(.tp-skel) .tp-btn { min-width: 34px; flex-shrink: 0; }
+  .transport:has(.tp-skel) .tp-skel { min-width: 36px; font-size: 0.8rem; white-space: nowrap; }
+  .transport:has(.tp-skel) .tp-divider { margin: 0; }
+  .transport:has(.tp-skel) .transport-time { min-width: 2.2em; }
   .transport-time {
     min-width: 2.6em;
     font-size: 0.82rem;
