@@ -16,3 +16,8 @@ export function projectTag(name: string): string {
 export function projectName(tag: string): string {
   return isProjectTag(tag) ? tag.slice(PROJECT_TAG_PREFIX.length) : tag;
 }
+
+// 親（曲・セクション）から子へ引き継ぐプロジェクト所属だけを取り出す。role: や意味タグは親のものなので移さない。
+export function projectTagsOf(tags: readonly string[] | undefined): string[] {
+  return (tags ?? []).filter(isProjectTag);
+}

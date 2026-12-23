@@ -10,6 +10,7 @@ import { arrayMove, SortableContext, verticalListSortingStrategy, useSortable } 
 import { CSS } from "@dnd-kit/utilities";
 import { api, type CompositionNode, type Neta } from "../api";
 import { beatsPerBar } from "../music";
+import { projectTagsOf } from "../project";
 import { roleInfo, ROLE_KEYS, stripPositions } from "../formStrip";
 import { collectLyricRows, type OverviewRow, type OverviewSection } from "../lyricOverview";
 import { MiniRoll } from "./MiniRoll";
@@ -131,7 +132,7 @@ export function LyricOverview({ songNetaId, onClose }: { songNetaId: string; onC
       if (!phrase) { setBusy(false); return; }
       const relPos = Math.max(0, phrase.start - sec.startBeat); // 曲拍→セクション内相対拍
       const melody = await api.createNeta({
-        kind: "melody", scope: "project",
+        kind: "melody", scope: "project", tags: projectTagsOf(songFresh?.tags),
         content: { notes: [], lyric: { phrases: [{ ...phrase, start: 0 }] } },
       });
       created = melody.id;
@@ -189,7 +190,7 @@ export function LyricOverview({ songNetaId, onClose }: { songNetaId: string; onC
     let created: string | null = null;
     try {
       const song = await api.getNeta(songNetaId);
-      const sec = await api.createNeta({ kind: "section", scope: "project", meter: song?.meter ?? undefined, tags: [`role:${role}`], content: {} });
+      const sec = await api.createNeta({ kind: "section", scope: "project", meter: song?.meter ?? undefined, tags: [...projectTagsOf(song?.tags), `role:${role}`], content: {} });
       created = sec.id;
       await api.placeChild(songNetaId, sec.id, songNextBeat, 999);
       await refetch();

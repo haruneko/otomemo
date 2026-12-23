@@ -35,6 +35,7 @@ const SkeletonDesk = lazy(() => import("./components/SkeletonDesk").then((m) => 
 import type { SkeletonDeskTarget } from "./components/SkeletonDesk";
 const LyricOverview = lazy(() => import("./components/LyricOverview").then((m) => ({ default: m.LyricOverview }))); // #31 スライス5：歌詞を通しで読む面（全画面）
 import { projectTag } from "./project";
+import { resolveResumeTarget, resumeKind, resumeTitle, type ResumeTarget } from "./resumeTarget";
 
 const ACTIVE_PROJECT_KEY = "cm-active-project";
 // アプリ表示名（ヘッダ左のロゴ）＝リポジトリ名 otomemo と一致。「音メモ＝手早く音を出してメモ」。
@@ -269,15 +270,17 @@ export function App() {
   // 旧「ロード済み items からのクライアント集計」は最新100件窓の近似で、窓落ちの kind が 0 に化けていた。
   // facets(GET /facets)は GROUP BY で正確な kind別件数を返す＝バッジがそのまま実数。loadProjects() で setKindCounts。
   const [kindCounts, setKindCounts] = useState<Record<string, number>>({});
-  // S4 つづき行＝現スコープ最終更新の1件（一覧の上にピン・tap→openTop）。ロード済み items から導出＝
+  // S4 つづき行＝現スコープ最終更新の1件が入っている曲・セクション（tap→openTop・resumeTarget.ts）。ロード済み items から導出＝
   //   絞り込み中(q/kindFilter/mood)は直前スナップショットを維持（絞るとピンが入れ替わるチラつきを防ぐ）。
-  const [resumeNeta, setResumeNeta] = useState<Neta | null>(null);
+  const [resume, setResume] = useState<ResumeTarget | null>(null);
   useEffect(() => {
     if (q.trim() || kindFilter || moodFilter.trim()) return; // 絞り込み中＝スナップショット固定
-    setResumeNeta(
-      items.length ? items.reduce((a, b) => ((b.updated ?? "") > (a.updated ?? "") ? b : a)) : null,
-    );
-  }, [items, q, kindFilter, moodFilter]);
+    if (!items.length) { setResume(null); return; }
+    const latest = items.reduce((a, b) => ((b.updated ?? "") > (a.updated ?? "") ? b : a));
+    let live = true; // 後から来た一覧の結果を、遅れて届いた古い結果で上書きしない
+    void resolveResumeTarget(latest, activeProject || undefined).then((t) => live && setResume(t));
+    return () => { live = false; };
+  }, [items, q, kindFilter, moodFilter, activeProject]);
   // トップの種別行＝件数降順・上位6・実在(>0)のみ（0件kindはトップ非表示＝絞る▾引き出しの「まだ0件」に居る）。
   const topKinds: [string, number][] = Object.entries(kindCounts)
     .filter(([, n]) => n > 0)
@@ -643,20 +646,20 @@ export function App() {
           {!q.trim() && topKinds.length > 0 && (
             <KindTiles entries={topKinds} kindFilter={kindFilter} setKindFilter={setKindFilter} variant="row" />
           )}
-          {/* つづき行（S4）＝現スコープ最終更新の1件を一覧の上にピン（作業の続きへ1タップ）。
+          {/* つづき行（S4）＝最後に触ったネタの置き場所を一覧の上にピン（作業の続きへ1タップ）。
               絞り込み/検索中は出さない（純ブラウズの続き動線）。 */}
-          {!q.trim() && !kindFilter && !moodFilter.trim() && resumeNeta && (
+          {!q.trim() && !kindFilter && !moodFilter.trim() && resume && (
             <button
               type="button"
               className="resume-row"
               aria-label="resume"
-              style={{ ["--k" as string]: kindColor(resumeNeta.kind) }}
-              onClick={() => openTop(resumeNeta)}
+              style={{ ["--k" as string]: kindColor(resume.open.kind) }}
+              onClick={() => openTop(resume.open)}
             >
               <span className="resume-bar" aria-hidden="true" />
               <span className="resume-body">
-                <b className="resume-title">{resumeNeta.title ?? resumeNeta.text ?? "（無題）"}</b>
-                <small className="resume-sub">つづきから · {KIND_LABEL[resumeNeta.kind] ?? resumeNeta.kind}</small>
+                <b className="resume-title">{resumeTitle(resume)}</b>
+                <small className="resume-sub">つづきから · {resumeKind(resume)}</small>
               </span>
               <span className="resume-go" aria-hidden="true">▸</span>
             </button>
@@ -802,6 +805,7 @@ export function App() {
             <HomeHub
               items={items}
               activeProject={activeProject || undefined}
+              resume={resume}
               onOpen={openTop}
               onCreateSong={() => void newSong()}
               onCreateMelody={() => void createBlank("melody", "新しいメロディ")}

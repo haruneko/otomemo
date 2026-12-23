@@ -474,6 +474,19 @@ describe("SectionEditor (3-lane timeline)", () => {
     expect(screen.queryByLabelText("harmony-up")).toBeNull();
   });
 
+  it("ピッカーの新規作成は親の prj: だけを引き継ぐ", async () => {
+    const sec = { ...mk("s1", "section"), tags: ["prj:夏", "role:verse"] };
+    getComposition.mockResolvedValue({ neta: sec, children: [] });
+    listNeta.mockResolvedValue([]);
+    createNeta.mockClear();
+    createNeta.mockResolvedValue(mk("newm", "melody"));
+    placeChild.mockResolvedValue({ ok: true });
+    render(<SectionEditor neta={sec} keyPc={0} tempo={120} />);
+    await userEvent.click(screen.getByLabelText("place-melody-0"));
+    await userEvent.click(await screen.findByLabelText("picker-create"));
+    await waitFor(() => expect(createNeta).toHaveBeenCalledWith(expect.objectContaining({ kind: "melody", tags: ["prj:夏"] })));
+  });
+
   it("ピッカーの新規作成＝空ネタを作って配置し、そのまま編集を開く", async () => {
     getComposition.mockResolvedValue({ neta: mk("s1", "section"), children: [] });
     listNeta.mockResolvedValue([]);

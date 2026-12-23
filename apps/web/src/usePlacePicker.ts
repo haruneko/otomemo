@@ -5,6 +5,8 @@ import { startPlayback } from "./playback";
 import type { Lane } from "./components/sectionLanes";
 import { contextAuditionPlan, type ContextAuditionCtx } from "./contextAudition";
 import type { PickerState } from "./components/PlacePicker";
+import { copyIntoParent } from "./copyIntoParent";
+import { projectTagsOf } from "./project";
 
 // SectionEditor の配置ピッカー（空セルタップ→ネタを選んで置く）の状態＋ハンドラをまとめたフック
 // （Task#2 機械分割＝挙動不変）。ダイアログ描画は既存 PlacePicker コンポーネントが担い、当フックは
@@ -99,7 +101,7 @@ export function usePlacePicker(ctx: PlacePickerCtx) {
     // コピー→配置を1操作に＝CoW「やめる」で孤児コピーを作らない。ガード時は分家 targetId へ置く（原本無傷）。
     const op = async (targetId: string) => {
       // ライブラリ項目は project にコピーしてから配置（元コーパスを汚さない・編集はコピー側）。
-      const target = child.scope === "library" ? await api.copyNeta(child.id) : child;
+      const target = child.scope === "library" ? await copyIntoParent(child.id, neta.tags) : child;
       // 置く＝1小節ぶんだけ（小節別に別パターンを置ける）。繰り返したい時は右端ドラッグ(③)で。
       await api.placeChild(targetId, target.id, position, ord);
     };
@@ -130,7 +132,7 @@ export function usePlacePicker(ctx: PlacePickerCtx) {
     let created: Neta | null = null;
     const op = async (targetId: string) => {
       // 作る部品に section のライブ拍子を刻む＝単体編集でも6/8で表示される（評価バグ②）。
-      created = await api.createNeta({ kind, title: pq.trim() || undefined, meter: liveMeter });
+      created = await api.createNeta({ kind, title: pq.trim() || undefined, meter: liveMeter, tags: projectTagsOf(neta.tags) });
       await api.placeChild(targetId, created.id, position, row).catch(() => {});
     };
     if (ctx.runEdgeOp) {

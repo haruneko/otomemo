@@ -56,6 +56,21 @@ describe("HomeHub (#5 次の一手ハブ)", () => {
     expect(onOpen).toHaveBeenCalledWith(c);
   });
 
+  it("resume を渡すと置き場所を『つづき』に出し、触った部品は最近リストに残す", async () => {
+    const m = mk({ title: "書きかけ" });
+    const sec = mk({ kind: "section", title: "Cメロ", updated: "2026-07-01" });
+    const song = mk({ kind: "song", title: "星空", updated: "2026-07-01" });
+    const onOpen = vi.fn();
+    render(<HomeHub items={[m, sec]} resume={{ open: sec, song, touched: m }} onOpen={onOpen} onCreateSong={vi.fn()} />);
+    const resume = screen.getByLabelText("home-hub-resume");
+    expect(resume).toHaveTextContent("星空 › Cメロ");
+    await userEvent.click(resume);
+    expect(onOpen).toHaveBeenCalledWith(sec);
+    const list = within(screen.getByRole("list"));
+    expect(list.getByText("書きかけ")).toBeInTheDocument();
+    expect(list.queryByText("Cメロ")).toBeNull();
+  });
+
   it("最近リストは最大6件（つづき1件＋残り6件まで）", () => {
     const items = Array.from({ length: 10 }, (_, i) =>
       mk({ title: `T${i}`, updated: `2026-07-${10 + i}` }),

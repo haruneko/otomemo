@@ -21,6 +21,8 @@ import { SectionSkyline } from "./MiniRoll";
 import { SongStatus } from "./SongStatus";
 import { PlacePicker } from "./PlacePicker";
 import { usePlacePicker } from "../usePlacePicker";
+import { copyIntoParent } from "../copyIntoParent";
+import { projectTagsOf } from "../project";
 import { Icon } from "./Icon";
 
 // 曲フォーム＝縦セットリスト（design #28・正典 §4.2「モバイルは縦1列」への是正＝横カード帯を撤去）。
@@ -282,7 +284,7 @@ export function FormStrip({
         items.push({ childId: item.childId, dur: durOf(item.childId) });
       } else {
         const created = await api
-          .createNeta({ kind: "section", title: roleInfo(item.role)?.label ?? item.role, bars: item.bars, meter: liveMeter, tags: [`role:${item.role}`] })
+          .createNeta({ kind: "section", title: roleInfo(item.role)?.label ?? item.role, bars: item.bars, meter: liveMeter, tags: [...projectTagsOf(neta.tags), `role:${item.role}`] })
           .catch(() => null);
         if (created) items.push({ childId: created.id, dur: item.bars > 0 ? item.bars * BPB : BPB });
       }
@@ -400,12 +402,12 @@ export function FormStrip({
   });
   const openInsert = (index: number) => { setInsertIndex(index); void pk.openPicker(sectionLane, index * BPB); };
   const placeInsert = async (child: Neta) => {
-    const target = child.scope === "library" ? await api.copyNeta(child.id) : child;
+    const target = child.scope === "library" ? await copyIntoParent(child.id, neta.tags) : child;
     pk.setPicker(null);
     await insertSection(insertIndex, target.id);
   };
   const createInsert = async () => {
-    const created = await api.createNeta({ kind: "section", title: pk.pq.trim() || undefined, meter: liveMeter });
+    const created = await api.createNeta({ kind: "section", title: pk.pq.trim() || undefined, meter: liveMeter, tags: projectTagsOf(neta.tags) });
     pk.setPicker(null);
     await insertSection(insertIndex, created.id);
     onOpenNeta?.(created); // 作った空セクションはすぐ中身を組めるよう編集へ

@@ -282,6 +282,22 @@ describe("FormStrip（曲フォーム・song のカード列）", () => {
     await waitFor(() => expect(placeChild).toHaveBeenCalledWith("g1", "B", 32, 0)); // B@32 が戻る
   });
 
+  it("曲の中で作るセクションは曲の prj: を引き継ぐ（提案フォーム）", async () => {
+    const song = mk("g1", "song", { tags: ["prj:夏", "切ない"] });
+    getComposition.mockResolvedValue({ neta: song, children: [sectionChild("A", 0, ["role:bridge"])] });
+    suggestForm.mockResolvedValue({
+      candidates: [{ id: "F1", name: "簡易", sections: [{ role: "intro", bars: 4 }, { role: "bridge", bars: 8 }], totalBars: 12, seconds: 24, withinTarget: true, notes: [] }],
+    });
+    createNeta.mockResolvedValue(mk("new", "section"));
+    render(<SectionEditor neta={song} keyPc={0} tempo={120} meter="4/4" />);
+    await screen.findByLabelText("form-card-A");
+    await userEvent.click(screen.getByLabelText("suggest-menu"));
+    await userEvent.click(screen.getByLabelText("suggest-form"));
+    await userEvent.click(await screen.findByLabelText("form-cand-F1"));
+    await userEvent.click(await screen.findByLabelText("form-replace-ok"));
+    await waitFor(() => expect(createNeta).toHaveBeenCalledWith(expect.objectContaining({ tags: ["prj:夏", "role:intro"] })));
+  });
+
   it("#28 提案フォーム適用は非破壊＝同役割の既存を温存し空枠だけ足場化（作業中アレンジを消さない）", async () => {
     getComposition.mockResolvedValue({
       neta: mk("g1", "song"),

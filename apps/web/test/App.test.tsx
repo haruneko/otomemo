@@ -160,6 +160,26 @@ describe("App", () => {
     expect(resume).not.toHaveTextContent("古いメロ");
   });
 
+  it("つづき行＝部品が入っているセクションを出す（曲名 › セクション名）", async () => {
+    const m: Neta = { ...mk("melody"), title: "書きかけ", updated: "2026-07-13" };
+    const sec: Neta = { ...mk("section"), title: "Cメロ", content: {} };
+    const song: Neta = { ...mk("song"), title: "星空" };
+    (api.listNeta as ReturnType<typeof vi.fn>).mockResolvedValue([m]);
+    const a = api as unknown as Record<string, unknown>;
+    a.getPlacements = vi.fn(async (id: string) => ({
+      parents: id === m.id ? [{ parentId: sec.id, positions: [0] }] : id === sec.id ? [{ parentId: song.id, positions: [0] }] : [],
+      placementCount: 1,
+    }));
+    a.getNeta = vi.fn(async (id: string) => [m, sec, song].find((n) => n.id === id));
+    try {
+      render(<App />);
+      expect(await screen.findByLabelText("resume")).toHaveTextContent("星空 › Cメロ");
+    } finally {
+      delete a.getPlacements;
+      delete a.getNeta;
+    }
+  });
+
   // S5：検索語が種別名に前方一致→「＋『◯◯』を作る」行が出て createBlank を呼ぶ（検索から作成へ地続き）。
   it("suggests creating a kind from the search box (B-lite) — S5", async () => {
     render(<App />);
