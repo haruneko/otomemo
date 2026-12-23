@@ -26,6 +26,7 @@ vi.mock("../src/api", () => ({
 }));
 
 import { SectionEditor, loopPositions, spanOverlaps } from "../src/components/SectionEditor";
+import { laneRuns, type Child } from "../src/components/sectionLanes";
 import { useCowGuard } from "../src/useCowGuard";
 import { CowPrompt } from "../src/components/CowPrompt";
 import { beatsPerBar } from "../src/music";
@@ -48,6 +49,17 @@ describe("spanOverlaps（尺の重なり判定＝配置/ループのはみ出し
     expect(spanOverlaps(0, 3, 6, 3)).toBe(false); // 離れてる
     expect(spanOverlaps(6, 2.75, 9, 2.75)).toBe(false); // 1小節rhythmの隣接（0.25ギャップ）は重ならない
     expect(spanOverlaps(6, 6, 9, 3)).toBe(true); // 2小節ネタ@6(6-12)は @9(9-12) と重なる＝はみ出し重複を検出
+  });
+});
+
+describe("laneRuns（同じパターンの繰り返しをひと続きに見せる）", () => {
+  const kid = (id: string, position: number) => ({ position, ord: 0, node: { neta: { id }, children: [] } }) as unknown as Child;
+  const runs = (kids: Child[], dur = 4) => { const m = laneRuns(kids, () => dur, 4); return kids.map((k) => [m.get(k)!.index, m.get(k)!.count, m.get(k)!.end]); };
+  it("隙間なく並ぶ同じネタはまとめ、別ネタ・隙間で切る", () => {
+    expect(runs([kid("a", 0), kid("a", 4), kid("b", 8), kid("a", 12), kid("a", 20)])).toEqual([[0, 2, 8], [1, 2, 8], [0, 1, 12], [0, 1, 16], [0, 1, 24]]);
+  });
+  it("位置順でなくても・小節に満たない長さでも数える", () => {
+    expect(runs([kid("a", 4), kid("a", 0)], 3.5)).toEqual([[1, 2, 7.5], [0, 2, 7.5]]);
   });
 });
 

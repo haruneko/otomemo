@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type Neta, type NetaPatch } from "../api";
 import type { CowGuard } from "../useCowGuard"; // 型のみ＝実行時依存なし（CoW ガード・S2 Fix C）
 import { KIND_LABEL } from "../kinds";
@@ -48,6 +48,7 @@ import {
   LANE_MIDI_NAME,
   loopPositions,
   spanOverlaps,
+  laneRuns,
 } from "./sectionLanes";
 // テストが従来 SectionEditor から import している純関数は再export して import 面を不変に保つ。
 export { loopPositions, spanOverlaps } from "./sectionLanes";
@@ -624,9 +625,9 @@ export function SectionEditor({
       </div>
       <div className="lanes" aria-label="timeline" ref={tp.scrollerRef}>
         {/* content 幅の内枠：BARS>10 で lane-track に min-width が付き横スクロールになる。playhead を
-            この内枠の中に置く＝playhead の `left: calc(44px + --ph*(100%-44px))` の 100% が「可視幅」でなく
+            この内枠の中に置く＝playhead の `left`（レーン名の幅＋--ph×残り） の 100% が「可視幅」でなく
             「content 幅」を指す＝blocks/ruler（同じ content 幅基準）と必ず一致（32小節でプレイヘッドがズレる回帰の根治）。 */}
-        <div className="lanes-inner" style={trackStyle ? { minWidth: `${44 + BARS * 34}px` } : undefined}>
+        <div className="lanes-inner" style={trackStyle ? { minWidth: `calc(var(--lane-label-w) + ${BARS * 34}px)` } : undefined}>
         <div className="playhead" aria-hidden="true" ref={tp.lineRef} />
         <div className="lane-ruler">
           <div className="lane-label" />
@@ -680,11 +681,24 @@ export function SectionEditor({
                   onTap={(pos) => void pk.openPicker(lane, pos)}
                 />
               ))}
-              {laneChildren(lane).map((c) => (
+              {laneChildren(lane).map((c, _i, kids) => {
+                const run = laneRuns(kids, childDur, BPB).get(c)!;
+                const inRun = run.count > 1;
+                const label = (
+                  <>
+                    {inRun ? <span className="lane-run-name">{c.node.neta.title ?? c.node.neta.text ?? KIND_LABEL[c.node.neta.kind] ?? c.node.neta.kind}</span> : (c.node.neta.title ?? c.node.neta.text ?? KIND_LABEL[c.node.neta.kind] ?? c.node.neta.kind)}
+                    {inRun && <span className="lane-run-count">×{run.count}</span>}
+                    {/* 共有バッジ（S2）：2箇所以上で使われている子＝直すと全部に効く（分家の予告）。 */}
+                    {sharedChildIds.has(c.node.neta.id) && (
+                      <span className="lane-block-shared" aria-label={`shared-${c.node.neta.id}`} title="2箇所以上で使われています（直すと全部に効く・この曲だけ変えるには分家）"><Icon name="link" size={11} /></span>
+                    )}
+                  </>
+                );
+                return (
+                <Fragment key={`${c.node.neta.id}@${c.position}`}>
                 <button
-                  key={`${c.node.neta.id}@${c.position}`}
                   type="button"
-                  className={"lane-block" + (eraseMode ? " erasing" : "")}
+                  className={"lane-block" + (eraseMode ? " erasing" : "") + (inRun ? " in-run" : "") + (inRun && run.index > 0 ? " run-cont" : "") + (run.index < run.count - 1 ? " run-more" : "")}
                   data-kind={c.node.neta.kind}
                   aria-label={`block-${c.node.neta.id}@${c.position}`}
                   title={eraseMode ? "タップで外す" : `${c.node.neta.title ?? c.node.neta.text ?? ""} @${c.position}拍 — タップで編集`}
@@ -695,13 +709,7 @@ export function SectionEditor({
                   onClick={(e) => onBlockClick(e, c)}
                 >
                   <MiniRoll neta={c.node.neta} notes={blockPreviewNotes(c)} />
-                  <span className="lane-block-label">
-                    {c.node.neta.title ?? c.node.neta.text ?? KIND_LABEL[c.node.neta.kind] ?? c.node.neta.kind}
-                    {/* 共有バッジ（S2）：2箇所以上で使われている子＝直すと全部に効く（分家の予告）。 */}
-                    {sharedChildIds.has(c.node.neta.id) && (
-                      <span className="lane-block-shared" aria-label={`shared-${c.node.neta.id}`} title="2箇所以上で使われています（直すと全部に効く・この曲だけ変えるには分家）">🔗</span>
-                    )}
-                  </span>
+                  {!inRun && <span className="lane-block-label">{label}</span>}
                   {/* 骨格ブロック（design #20 S2）：吹く▶＝gen_melody(skeletonNetaId)／コード無し時はコードを推定(harmonize)。 */}
                   {!eraseMode && c.node.neta.kind === "skeleton" && (
                     <span className="skel-block-actions">
@@ -726,7 +734,18 @@ export function SectionEditor({
                     />
                   )}
                 </button>
-              ))}
+                {/* 繰り返しは名前を1つにまとめ、連の幅いっぱいに「名前 ×回数」を出す（タップは下のブロックへ通す）。 */}
+                {inRun && run.index === 0 && (
+                  <span
+                    className="lane-block-label lane-run-label"
+                    style={{ left: `calc(${(c.position / TOTAL) * 100}% + 4px)`, right: "auto", width: `calc(${((Math.min(run.end, TOTAL) - c.position) / TOTAL) * 100}% - 8px)` }}
+                  >
+                    {label}
+                  </span>
+                )}
+                </Fragment>
+                );
+              })}
               {drag &&
                 drag.laneKey === lane.key &&
                 (() => {

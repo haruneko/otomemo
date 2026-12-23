@@ -184,7 +184,8 @@ export function NetaDialog({
         <p className="fit-report" aria-label="sing-fallback">仮歌ですが歌詞(syllable)がありません。詞モードで歌詞を載せるまで既定楽器で鳴らします。</p>
       )}
       {/* 「歌声を作っています…」段落は撤去（表示を下端トランスポートに一本化・設計2026-07-17）。msg 報告は残す。 */}
-      {ed.vocal.msg && (
+      {/* セクション/曲は SectionEditor が同じ知らせを出す＝ここで重ねない。 */}
+      {ed.vocal.msg && !f.isContainer && (
         <p className="fit-report" aria-label="sing-report" onClick={() => ed.vocal.setMsg(null)}>
           {ed.vocal.msg} <span className="muted">（タップで消す）</span>
         </p>

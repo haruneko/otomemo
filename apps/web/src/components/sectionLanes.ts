@@ -74,6 +74,24 @@ export function loopPositions(fromPos: number, unit: number, endBeat: number, to
   return out;
 }
 
+// 同じネタが隙間なく並んだ所をひと続きとみなす（見た目だけ・配置データは1つずつのまま）。
+// 返り＝kids（位置順でなくてよい）の各要素の「連の中の番号・連の長さ・連の終わりの拍」。
+export type LaneRun = { index: number; count: number; end: number };
+export function laneRuns(kids: readonly Child[], durOf: (c: Child) => number, BPB: number): Map<Child, LaneRun> {
+  const out = new Map<Child, LaneRun>();
+  const sorted = [...kids].sort((a, b) => a.position - b.position);
+  // 1小節に満たないパターンも小節単位で繰り返す（ループ伸ばしと同じ丸め）。
+  const next = (c: Child) => c.position + Math.max(BPB, Math.ceil(durOf(c) / BPB - 1e-6) * BPB);
+  for (let i = 0; i < sorted.length; ) {
+    let j = i + 1;
+    while (j < sorted.length && sorted[j]!.node.neta.id === sorted[i]!.node.neta.id && Math.abs(sorted[j]!.position - next(sorted[j - 1]!)) < 1e-6) j++;
+    const last = sorted[j - 1]!;
+    for (let k = i; k < j; k++) out.set(sorted[k]!, { index: k - i, count: j - i, end: last.position + durOf(last) });
+    i = j;
+  }
+  return out;
+}
+
 // 区間 [aPos,aPos+aDur) と [bPos,bPos+bDur) が重なるか（端が接するだけは重なり無し）。
 // 配置/ループの重複ガード＝「点」でなく「尺」で判定＝マルチ小節ネタのはみ出し重複を防ぐ（純関数=テスト対象）。
 export function spanOverlaps(aPos: number, aDur: number, bPos: number, bDur: number): boolean {

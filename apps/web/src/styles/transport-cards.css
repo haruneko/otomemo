@@ -224,6 +224,8 @@
   color: var(--fg);
 }
 .lanes {
+  --lane-label-w: 56px;
+  --lane-h: 38px;
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 6px;
@@ -256,7 +258,7 @@
   z-index: 5;
   display: none; /* start() で block にする */
   /* 終端ガター分だけトラック実効幅が縮む（ruler-bars/lane-track の margin-right）＝ph の 100% から差引く。 */
-  left: calc(56px + var(--ph, 0) * (100% - 56px - var(--lane-gutter, 0px)));
+  left: calc(var(--lane-label-w) + var(--ph, 0) * (100% - var(--lane-label-w) - var(--lane-gutter, 0px)));
 }
 .lane-ruler,
 .lane {
@@ -264,8 +266,8 @@
   align-items: stretch;
 }
 .lane-label {
-  flex: 0 0 56px;
-  width: 56px;
+  flex: 0 0 var(--lane-label-w);
+  width: var(--lane-label-w);
   padding-right: 4px;
   box-sizing: border-box;
   font-size: 0.6rem;
@@ -317,6 +319,20 @@
 }
 .lane-collapse {
   font-size: 0.85rem;
+}
+/* 指で押す画面＝消音と×を30pxに。段を高くし、レーン名の列も少し広げる。 */
+@media (max-width: 640px) {
+  .lanes {
+    --lane-label-w: 66px;
+    --lane-h: 48px;
+  }
+  .lane-ctl { gap: 0; }
+  .lane-ctl button {
+    width: 30px;
+    height: 30px;
+  }
+  .lane-ctl button svg { width: 16px; height: 16px; }
+  .lane-collapse { font-size: 1.05rem; }
 }
 /* ＋レーン＝畳んだレーンから選んで出す（コンパクト・使わない曲では画面を増やさない）。 */
 .add-lane-wrap {
@@ -372,7 +388,7 @@
   flex: 1;
   min-width: 0;
   display: flex;
-  height: 38px; /* #55 lane-block(34px)＋概形が収まる高さ */
+  height: var(--lane-h); /* #55 ブロック（上下2px引き）＋概形が収まる高さ */
   margin-right: var(--lane-gutter, 0px); /* 終端ガター（#13）＝末尾ブロックの角丸を見切れさせない右余白 */
 }
 .lane-cell {
@@ -388,7 +404,7 @@
 .lane-block {
   position: absolute;
   top: 2px;
-  height: 34px;
+  height: calc(var(--lane-h, 38px) - 4px);
   min-width: 22px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 4px;
@@ -434,6 +450,15 @@
   margin-left: 3px;
   font-size: 0.6rem;
 }
+/* 同じパターンの繰り返し＝つながった1本に見せる。境目は細い線だけ残す（1つずつ外せるので）。 */
+.lanes .lane-block.run-cont { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-color: rgba(255, 255, 255, 0.15); }
+.lanes .lane-block.run-more { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-width: 0; }
+.lanes .run-more .block-resize { display: none; } /* 伸ばすつまみは連の最後だけ */
+.lane-run-label { z-index: 3; color: #fff; display: flex; justify-content: center; gap: 4px; }
+.lane-run-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* 狭いときは名前を縮め、回数は残す */
+.lane-run-count { flex: 0 0 auto; font-weight: 700; }
+.lane-run-label .lane-block-shared { flex: 0 0 auto; margin-left: 0; }
+.lane-block-shared svg { vertical-align: -1px; }
 /* ③ 右端グリップ＝ドラッグでループ伸ばし。掴み代(タッチ域)は14px確保しつつ、
    見た目は控えめに＝右端中央の小さな縦ハンドルだけ（旧: 白線+グラデ帯が"糊代"で後ろに出過ぎ・オーナー指摘）。 */
 .block-resize {
@@ -466,7 +491,7 @@
 .loop-ghost {
   position: absolute;
   top: 2px;
-  height: 34px;
+  height: calc(var(--lane-h, 38px) - 4px);
   border: 1px dashed rgba(255, 255, 255, 0.7);
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.12);
@@ -1330,18 +1355,15 @@
   flex: 0 0 auto;
   /* 背景色はインライン style で var(--genre-<key>) を差す（genreColor の返値）。 */
 }
-/* ※.section-children/.section-child*/.section-matches は撤去済みUIの死にCSS＝削除（監査）。 */
-.editor-bar select,
-.editor-bar input[type="number"],
-.editor-attrs select,
+/* テンポ欄など。select は中身の長さで幅が決まる共通の見た目に任せる（固定幅だと声の名前が切れる）。 */
 .editor-attrs input[type="number"] {
-  background-color: #1b1e23; /* ⚡2 グローバル select の矢印を保つ（shorthand を避ける） */
+  background: #1b1e23;
   color: var(--fg);
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 4px;
   font: inherit;
-  width: 64px;
+  width: 52px;
 }
 .editor-bar button,
 .editor-attrs button {
